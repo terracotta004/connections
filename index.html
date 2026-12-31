@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Idea web</title>
+<meta name="claude:search" content="An idea web, or mind map made by free association. The app suggests two random ideas, the person names an idea that connects them joins them directly, or adds an idea unconnected, and every connecting idea becomes part of the growing web. Ideas can be renamed, searched, edited, undone, backed up and saved as a picture.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);
+  --thread:light-dark(#0b45ff,#6c9bff);--on:light-dark(#fff,#000);
+  --ui:"Familjen Grotesk",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--ui);display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;overflow:hidden}
+[hidden]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:none;cursor:pointer;font-weight:500}
+button:hover{color:var(--thread)}
+button:disabled{opacity:.4;cursor:default;color:inherit}
+:focus-visible{outline:3px solid var(--thread);outline-offset:2px}
+.go{background:var(--thread);color:var(--on);font-weight:700;padding:0 24px}
+.go:hover{background:var(--ink);color:var(--bg)}
+
+header{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:8px 12px 8px 20px;flex-wrap:wrap}
+h1{font-size:24px;line-height:1.1;margin:0 auto 0 0}
+
+main{position:relative;overflow:hidden}
+#web{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#web.drag{cursor:grabbing}
+.n{cursor:pointer}
+.n rect{fill:var(--ink)}
+.n text{fill:var(--bg);font-family:var(--ui);font-weight:700;text-anchor:middle;dominant-baseline:central}
+.n.ghost rect{fill:var(--bg);stroke:var(--thread);stroke-width:2;stroke-dasharray:6 5}.n.ghost text{fill:var(--ink)}
+.n.pair:not(.ghost) rect{stroke:var(--thread);stroke-width:4}
+.l{cursor:pointer}
+.l path{fill:none}
+.l .s{stroke:var(--thread);stroke-width:2.2;stroke-linecap:round}
+.l .h{stroke:transparent;stroke-width:26}
+.l.ghost{pointer-events:none}.l.ghost .s{stroke-dasharray:7 7}
+.l:hover .s,.l.on .s{stroke-width:4.5}
+.n.on rect{fill:var(--thread)}.n.on text{fill:var(--on)}
+.dim{opacity:.22}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;background:var(--bg);border:1.5px solid var(--ink);border-radius:8px}
+.zoom button{min-width:44px}
+#sug[aria-pressed=true]{color:var(--thread)}
+main #msg{position:absolute;left:20px;right:340px;bottom:24px;text-align:left;pointer-events:none}
+#tip{position:absolute;left:20px;top:4px;margin:0;max-width:36ch;pointer-events:none}
+
+aside{width:340px;background:var(--bg);overflow-y:auto;padding:16px 20px 24px;border:solid var(--ink);border-width:1.5px 0 0 1.5px;border-radius:14px 0 0 0}
+aside header{padding:0;flex-wrap:nowrap;align-items:start}
+aside h2{font-size:22px;line-height:1.15;margin:8px auto 8px 0;overflow-wrap:anywhere}
+aside ul{list-style:none;margin:12px 0 0;padding:0}
+aside li{border-top:1px solid var(--ink)}
+aside li button{display:block;width:100%;text-align:start;padding:11px 0;border-radius:0;line-height:1.35;overflow-wrap:anywhere}
+q{quotes:none}
+li b,li q{display:block}li b{font-size:15px}
+aside input,aside textarea{width:100%;padding:10px 12px;border:1.5px solid var(--ink);border-radius:8px;background:none;min-height:44px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.quiet{color:var(--ink)}
+
+#dock{grid-column:1/-1;border-top:1.5px solid var(--ink);background:var(--bg);padding:16px max(16px,3vw) 14px;display:grid;grid-template-columns:minmax(150px,auto) minmax(0,1fr) minmax(150px,auto);align-items:center;row-gap:4px}
+.idea{text-align:center;max-width:270px;justify-self:center;width:100%}
+.idea .box{width:100%;font-weight:700;cursor:text;display:grid;place-items:center;min-height:56px;padding:6px 18px;font-size:clamp(19px,2vw,25px);line-height:1.1;border-radius:10px;background:var(--ink);color:var(--bg);overflow-wrap:anywhere}
+.idea span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.25;padding-bottom:.12em}.idea .box.long{font-size:16px;line-height:1.2}
+.idea input{width:100%;height:56px;padding:0 14px;font-size:20px;font-weight:700;text-align:center;border:0;border-radius:10px;background:var(--ink);color:var(--bg)}
+.idea input::selection{background:var(--thread);color:var(--on)}
+.idea .box:hover{background:var(--thread);color:var(--on)}
+.say{align-self:stretch;display:flex;align-items:center}
+.say::before,.say::after{content:"";flex:0 0 clamp(14px,3vw,46px);height:3px;background:var(--thread)}
+#how{flex:1;height:56px;padding:0 18px;border:3px solid var(--thread);border-radius:28px;background:none;font-size:20px;font-weight:500;text-align:center}
+#how::placeholder{color:var(--ink);opacity:.62}
+.acts{display:flex;justify-content:center;gap:2px}
+.acts button{font-size:15px;padding:0 11px}
+#msg{grid-column:1/-1;margin:0;text-align:center;min-height:1.45em;font-size:15px}
+@media(max-width:760px){
+  header{padding-inline:16px 4px;gap:1px}header button{padding:0 6px;font-size:14px}h1{font-size:20px}
+  #dock{grid-template-columns:1fr 1fr;column-gap:12px;padding-top:12px}
+  .idea .box{font-size:18px;padding:6px 8px}.idea input{font-size:18px;padding:0 6px}
+  #a{order:1}#b{order:2}#actA{order:3}#actB{order:4}.say,.acts.mid{grid-column:1/-1}.say{order:5;min-height:56px}.acts.mid{order:6;margin-top:6px}#msg{order:7}
+  .say::before,.say::after{display:none}#how{font-size:18px}
+  .acts button{padding:0 8px}
+  aside{position:fixed;inset:auto 0 0;width:auto;max-height:72%;border-radius:16px 16px 0 0;z-index:2;box-shadow:0 0 0 100vmax rgb(0 0 0/.5)}
+  #tip,main #msg{left:16px}main #msg{right:16px;bottom:72px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Idea web</h1>
+  <button id="undo" type="button" disabled>Undo</button>
+  <button id="sug" type="button" aria-pressed="true">Suggestions on</button>
+  <button id="list" type="button">Connections</button>
+</header>
+<main>
+  <svg id="web" role="img" aria-label="Web of ideas. Open Connections for the same content as a list."><g id="cam"><g id="ls"></g><g id="ns"></g></g></svg>
+  <p id="tip">What idea connects these two? Your answer joins the web as an idea of its own. Leave it blank to connect them directly, or press Add to keep an idea on its own.</p>
+  <div class="zoom"><button id="out" type="button" aria-label="Zoom out">−</button><button id="fit" type="button">Fit</button><button id="in" type="button" aria-label="Zoom in">+</button><button id="png" type="button">Save image</button></div>
+</main>
+<aside id="side" hidden aria-label="Details"></aside>
+<form id="dock" autocomplete="off">
+  <div class="idea" id="a"></div>
+  <div class="say"><input id="how" maxlength="120" aria-label="Idea that connects these two (optional)"></div>
+  <div class="idea" id="b"></div>
+  <div class="acts" id="actA"><button type="button" data-swap="a" aria-label="Swap the first idea">Swap</button><button type="button" data-own="a" aria-label="Choose the first idea yourself">Choose</button><button type="button" data-add="a" aria-label="Add the first idea without connecting it" title="Add to the web without connecting it">Add</button></div>
+  <div class="acts mid"><button class="go" id="join">Connect</button><button type="button" id="next">New pair</button></div>
+  <div class="acts" id="actB"><button type="button" data-swap="b" aria-label="Swap the second idea">Swap</button><button type="button" data-own="b" aria-label="Choose the second idea yourself">Choose</button><button type="button" data-add="b" aria-label="Add the second idea without connecting it" title="Add to the web without connecting it">Add</button></div>
+  <p id="msg" role="status"></p>
+</form>
+<datalist id="known"></datalist>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+{
+// ---------- Ideas the app suggests. Add your own here, separated by |
+const BANK = `Tides|Forgiveness|Compound interest|Camouflage|Jazz|Bridges|Fermentation|Homesickness|Gravity|Gossip|Lighthouses|Origami|Migration|Debt|Echoes|Beekeeping|Nostalgia|Maps|Silence|Vaccines|Traffic jams|Lullabies|Erosion|Chess|Mirrors|Rust|Curiosity|Volcanoes|Passwords|Bread|Black holes|Courage|Weeds|Subtitles|Shadows|Clocks|Loyalty|Coral reefs|Applause|Recycling|Dreams|Scaffolding|Spices|Eclipses|Boredom|Tattoos|Glaciers|Rumors|Knitting|Democracy|Mushrooms|Déjà vu|Elevators|Harvest|Fireworks|Trust|Fossils|Translation|Hibernation|Graffiti|Umbrellas|Patience|Orbit|Puppets|Recipes|Lightning|Inheritance|Tunnels|Perfume|Queues|Metamorphosis|Libraries|Static electricity|Jealousy|Sailing|Barcodes|Folklore|Pruning|Quicksand|Handshakes|Mosaics|Insomnia|Windmills|Secrets|Roots|Satellites|Improvisation|Salt|Borders|Laughter|Dominoes|Whale song|Budgets|Superstition|Compasses|Avalanche|Friendship|Zippers|Drought|Photography|Playgrounds|Entropy|Pilgrimage|Yeast|Apologies|Kites|Archives|Coincidence|Tea ceremonies|Antibodies|Suspense|Rivers|Stage fright|Glass|Hunger|Marathons|Mentors|Pollination|Lost luggage|Algorithms|Moonlight|Haggling|Vintage cars|Placebos|Rituals|Snowflakes|Skyscrapers|Collecting stamps|Regret|Sourdough|Radio waves|Diplomacy|Gardens|Ghost towns|Ambition|Tightropes|Caffeine|Hometowns|Theater masks|Tectonic plates|Crosswords|Sleep|Money|Reflexes|Paper airplanes|Stubbornness|Constellations|Potholes|Letters never sent|Swarms|Punctuation|Campfires|Evolution|Lost keys|Birthdays|Magnets|Hospitality|Ruins|First impressions|Tree rings|Stand-up comedy|Autopilot|Seeds|Rainbows|Monopolies|Muscle memory|Wrong turns|Whispering|Blueprints|Ocean trenches|Hobbies|Inside jokes|Weather forecasts|Repairing things|Balance|Vending machines|Symbiosis|Procrastination|Drumbeats|Family trees|Optical illusions|Volunteering|Quilts|Time zones|Small talk`.split('|');
+const HINTS = ['What idea connects them?','What do both of them do?','What does one bring to the other?','What would you find in both?','What feeling do they share?'];
+
+const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+const svg = $('web'), cam = $('cam'), how = $('how'), side = $('side');
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const key = t => t.trim().replace(/\s+/g,' ').toLowerCase();
+const pick = a => a[Math.random()*a.length|0];
+const el = (tag, props={}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const sv = (tag, attrs={}) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+// ---------- State: links are the source of truth. A link joins a and b, optionally through
+// a connecting idea t. Every a, b and t is an idea; the same words are always the same idea.
+// solo lists ideas that stay in the web even when nothing connects them.
+const STORE = 'idea-web-v1';
+let links = [], solo = [], pair = null, pos = {}, view = null, undo = [], canSave = true, suggest = true;
+const cleanLinks = x => (Array.isArray(x) ? x : []).filter(l => l && ['a','b'].every(k => typeof l[k]==='string' && l[k].trim()) && key(l.a)!==key(l.b))
+  .map(l => ({id:newId(), a:l.a.trim().slice(0,240), b:l.b.trim().slice(0,240), t:typeof l.t==='string' ? l.t.trim().slice(0,240) : ''}));
+const cleanSolo = x => [...new Map((Array.isArray(x) ? x : []).filter(t => typeof t==='string' && t.trim()).map(t => [key(t), t.trim().slice(0,240)])).values()];
+const keep = (...ts) => { solo = cleanSolo([...solo, ...ts]); };
+const mid = l => { const k = key(l.t); return k && k!==key(l.a) && k!==key(l.b) ? l.t.trim() : ''; };
+const parts = l => mid(l) ? [l.a,l.b,mid(l)] : [l.a,l.b];
+const has = (l, k) => parts(l).some(t => key(t)===k);
+const newId = () => Math.random().toString(36).slice(2);
+function load(){
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || '{}');
+    links = cleanLinks(s.links); solo = cleanSolo(s.solo); suggest = s.suggest!==false; pos = {};
+    for (const k in s.pos || {}) { const [x,y] = s.pos[k] || []; if (isFinite(x) && isFinite(y)) pos[k] = {x,y,vx:0,vy:0}; }
+    if (typeof s.pair?.a==='string' && typeof s.pair?.b==='string' && s.pair.a && s.pair.b) pair = {a:s.pair.a, b:s.pair.b};
+    how.value = typeof s.draft==='string' ? s.draft : '';
+  } catch { links = []; solo = []; }
+}
+function save(){
+  const p = {}; for (const n of nodes) p[n.k] = [Math.round(n.p.x), Math.round(n.p.y)];
+  try { localStorage.setItem(STORE, JSON.stringify({links, solo, suggest, pair, draft:how.value, pos:p})); canSave = true; }
+  catch { if (canSave) say('This browser is not saving your web. Use Connections, then Back up, to keep a copy.'); canSave = false; }
+}
+const say = t => { $('msg').textContent = t; };
+function change(fn, back){ undo.push(JSON.stringify({links, solo, back})); if (undo.length>100) undo.shift(); fn(); refresh(); }
+
+// ---------- Choosing what to suggest
+const ideas = () => { const m = new Map(solo.map(t => [key(t), {t, d:0}])); for (const l of links) for (const t of parts(l)) { const k = key(t); m.set(k, {t:m.get(k)?.t || t, d:(m.get(k)?.d||0)+1}); } return m; };
+const linked = (a,b) => links.some(l => has(l,key(a)) && has(l,key(b)));
+function fresh(other='', skip=''){ // an idea that isn't in the web yet; once the list runs out, Idea 1, Idea 2 and so on
+  const used = new Set([...ideas().keys(), key(other)]), left = BANK.filter(t => !used.has(key(t)));
+  const word = pick(left.filter(t => key(t)!==key(skip))) || left[0]; if (word) return word;
+  let n = 1; while (used.has(`idea ${n}`)) n++; return `Idea ${n}`;
+}
+function fromWeb(other, skip=''){ // favours ideas with few threads
+  const c = [...ideas().values()].filter(i => key(i.t)!==key(skip) && (!other || (key(i.t)!==key(other) && !linked(i.t, other))));
+  let r = Math.random()*c.reduce((s,i) => s+1/(i.d||1), 0);
+  return c.find(i => (r -= 1/(i.d||1)) <= 0)?.t;
+}
+const partner = (a, skip='') => (ideas().size > 4 && Math.random() < .3 && fromWeb(a, skip)) || fresh(a, skip);
+function newPair(){ const a = fromWeb('', pair?.a) || fresh(); setPair(a, partner(a, pair?.b)); }
+function setPair(a, b){ pair = {a,b}; how.value = ''; how.placeholder = pick(HINTS); say(''); refresh(); }
+
+// ---------- Layout: a small force simulation
+let nodes = [], edges = [], alpha = 0, els = {}, raf = 0;
+const pen = document.createElement('canvas').getContext('2d');
+const width = (t, font) => { pen.font = font; return pen.measureText(t).width; };
+const DRAFT = '\u0000draft'; // the connecting idea while it is still being typed
+let ends = [];
+function wrap(t){ const out = ['']; for (const w of t.split(/\s+/)) { const i = out.length-1; if (out[i] && (out[i]+' '+w).length>22) out.push(w); else out[i] += (out[i]?' ':'')+w; }
+  return (out.length>5 ? [...out.slice(0,4), out[4]+'…'] : out).map(l => l.length>30 ? l.slice(0,29)+'…' : l); }
+function build(){
+  const m = ideas(), web = new Set(m.keys()), pk = suggest ? [key(pair.a), key(pair.b)] : [], vias = new Set(links.filter(mid).map(l => key(l.t)));
+  if (suggest) for (const [k,t] of [[pk[0],pair.a],[pk[1],pair.b]]) if (!m.has(k)) m.set(k, {t, d:0});
+  const ghost = {id:'ghost', a:pair.a, b:pair.b, t:how.value}, gk = suggest && mid(ghost) && (m.has(key(ghost.t)) ? key(ghost.t) : DRAFT);
+  if (gk===DRAFT) { m.set(DRAFT, {t:mid(ghost), d:0}); vias.add(DRAFT); }
+  nodes = [...m].map(([k,{t,d}]) => { const via = vias.has(k), f = Math.min(17+d*1.8, 30), lines = wrap(t), font = `700 ${f}px "Familjen Grotesk", system-ui, sans-serif`;
+    return {k, d, f, via, lines, w:Math.max(...lines.map(l => width(l,font)))+f*1.5, h:f*(lines.length*1.2+.9), ghost:!web.has(k), pair:pk.includes(k), p:pos[k]}; });
+  const by = Object.fromEntries(nodes.map(n => [n.k,n])), seen = {};
+  const place = (n, near) => { // a new idea starts just outside its partner
+    const q = near?.p, a = q && Math.hypot(q.x,q.y)>40 ? Math.atan2(q.y,q.x)+Math.random()-.5 : Math.random()*6.28;
+    n.p = pos[n.k] = {x:(q?.x||0)+Math.cos(a)*(q?260:60), y:(q?.y||0)+Math.sin(a)*(q?200:60), vx:0, vy:0}; };
+  edges = [];
+  const join = (a, b, l) => { const k = [a.k,b.k].sort().join('\n'); if (seen[k]) return seen[k].ls.push(l);
+    edges.push(seen[k] = {a, b, ls:[l], rest:(a.w+b.w)/2.4+(a.via||b.via ? 50 : 120)}); };
+  for (const l of suggest ? [...links, ghost] : links) { const a = by[key(l.a)], b = by[key(l.b)], t = l===ghost ? by[gk] : mid(l) && by[key(l.t)];
+    if (!a.p && b.p) place(a,b); if (!a.p) place(a); if (!b.p) place(b,a);
+    if (!t) { join(a,b,l); continue; }
+    if (!t.p) t.p = pos[t.k] = {x:(a.p.x+b.p.x)/2+Math.random()*8, y:(a.p.y+b.p.y)/2+Math.random()*8, vx:0, vy:0};
+    join(a,t,l); join(t,b,l); }
+  for (const n of nodes) if (!n.p) place(n);
+  ends = pk.map(k => by[k]);
+  for (const k in pos) if (!by[k]) delete pos[k];
+}
+function tick(){
+  alpha *= .985;
+  const ar = Math.min(Math.max(svg.clientWidth/(svg.clientHeight||1), .5), 2)**.6;
+  for (let i=0;i<nodes.length;i++) { const n = nodes[i], p = n.p;
+    p.vx -= p.x*.07*alpha/ar; p.vy -= p.y*.07*alpha*ar;
+    for (let j=i+1;j<nodes.length;j++) { const m = nodes[j], q = m.p; let dx = q.x-p.x || Math.random()-.5, dy = q.y-p.y || Math.random()-.5;
+      const s = 3800*alpha/Math.max(dx*dx+dy*dy, 900); p.vx -= dx*s; p.vy -= dy*s; q.vx += dx*s; q.vy += dy*s;
+      const ox = (n.w+m.w)/2+16-Math.abs(dx), oy = (n.h+m.h)/2+16-Math.abs(dy);
+      if (ox>0 && oy>0) { if (ox<oy) { const o = Math.sign(dx)*ox*.2; if(p!==held)p.x -= o; if(q!==held)q.x += o; } else { const o = Math.sign(dy)*oy*.2; if(p!==held)p.y -= o; if(q!==held)q.y += o; } }
+    } }
+  for (const {a,b,rest} of edges) { const p = a.p, q = b.p, dx = q.x-p.x, dy = q.y-p.y, d = Math.hypot(dx,dy)||1, s = (d-rest)/d*alpha*.3;
+    p.vx += dx*s; p.vy += dy*s; q.vx -= dx*s; q.vy -= dy*s;
+    const nx = -dy/d, ny = dx/d; // slide other ideas sideways off this thread
+    for (const n of nodes) if (n!==a && n!==b && n.p!==held) {
+      const ex = n.p.x-p.x, ey = n.p.y-p.y, along = (ex*dx+ey*dy)/(d*d); if (along<.05 || along>.95) continue;
+      const off = ex*nx+ey*ny, over = Math.abs(nx)*n.w/2+Math.abs(ny)*n.h/2+12-Math.abs(off);
+      if (over>0) { const o = (off<0?-1:1)*over*.15; n.p.x += nx*o; n.p.y += ny*o; p.x -= nx*o*.3*(p!==held); p.y -= ny*o*.3*(p!==held); q.x -= nx*o*.3*(q!==held); q.y -= ny*o*.3*(q!==held); } } }
+  for (const {p} of nodes) { if (p===held) { p.vx = p.vy = 0; continue; } p.vx *= .6; p.vy *= .6; p.x += p.vx; p.y += p.vy; }
+}
+
+// ---------- Camera
+let c = {x:0,y:0,s:1}, auto = true, held = null;
+function goal(){
+  if (!nodes.length) return {x:0,y:0,s:1};
+  const W = svg.clientWidth, H = svg.clientHeight; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for (const n of nodes) { x0=Math.min(x0,n.p.x-n.w/2); x1=Math.max(x1,n.p.x+n.w/2); y0=Math.min(y0,n.p.y-n.h/2); y1=Math.max(y1,n.p.y+n.h/2); }
+  const raw = Math.min((W-48)/(x1-x0), (H-130)/(y1-y0), 1.5), s = Math.max(raw, auto==='all' ? .1 : .42);
+  let x = (x0+x1)/2, y = (y0+y1)/2;
+  if (raw<s && ends.length) { const [a,b] = ends; x = (a.p.x+b.p.x)/2; y = (a.p.y+b.p.y)/2; } // too big to fit: stay on the current pair
+  return {x,y,s};
+}
+function zoom(f, px=svg.clientWidth/2, py=svg.clientHeight/2){
+  const s = Math.min(Math.max(c.s*f,.15),3), ox = px-svg.clientWidth/2, oy = py-svg.clientHeight/2;
+  c.x += ox/c.s-ox/s; c.y += oy/c.s-oy/s; c.s = s; auto = false; draw();
+}
+
+// ---------- Drawing
+function make(){
+  $('ls').replaceChildren(...edges.map(e => { const g = sv('g'), s = sv('path',{class:'s'}), h = sv('path',{class:'h'});
+    if (e.ls.length===1) g.dataset.l = e.ls[0].id; else g.dataset.v = (e.a.via ? e.a : e.b).k; // a shared thread opens its connecting idea
+    g.append(h,s); e.el = {g,s,h}; return g; }));
+  $('ns').replaceChildren(...nodes.map(n => { const g = sv('g'); g.dataset.n = n.k; g.append(sv('rect',{x:-n.w/2,y:-n.h/2,width:n.w,height:n.h,rx:Math.min(n.h*.3,16)}));
+    n.lines.forEach((l,i) => { const t = sv('text',{'font-size':n.f, y:(i-(n.lines.length-1)/2)*n.f*1.2}); t.textContent = l; g.append(t); }); n.el = g; return g; }));
+  mark();
+}
+let hover = null;
+function mark(){ // highlight the selected or hovered idea or link, with everything it joins
+  const f = hover || (view?.n || view?.l ? view : null), hit = new Set(), near = new Set(f?.n ? [f.n] : []);
+  for (const e of edges) for (const l of e.ls) if (f && (f.l ? l.id===f.l : has(l,f.n) || (l.id==='ghost' && f.n===DRAFT))) hit.add(l.id);
+  for (const e of edges) { e.hit = e.ls.some(l => hit.has(l.id)); if (e.hit) near.add(e.a.k).add(e.b.k); }
+  for (const n of nodes) n.el.setAttribute('class', `n${n.ghost?' ghost':''}${n.pair?' pair':''}${view?.n===n.k?' on':''}${f&&!near.has(n.k)?' dim':''}`);
+  for (const e of edges) e.el.g.setAttribute('class', `l${e.ls.every(l => l.id==='ghost')?' ghost':''}${view?.l&&e.hit?' on':''}${f&&!e.hit?' dim':''}`);
+}
+const edgeOf = (n, dx, dy) => { const k = Math.min((n.w/2+3)/Math.abs(dx||1e-6), (n.h/2+3)/Math.abs(dy||1e-6), .48); return [n.p.x+dx*k, n.p.y+dy*k]; };
+function curve(e){ // start, bend and end of a thread
+  const [a,b] = e.a.p.x<=e.b.p.x ? [e.a,e.b] : [e.b,e.a], dx = b.p.x-a.p.x, dy = b.p.y-a.p.y;
+  const [x1,y1] = edgeOf(a,dx,dy), [x2,y2] = edgeOf(b,-dx,-dy), d = Math.hypot(x2-x1,y2-y1)||1, bow = d*.07;
+  return [x1, y1, (x1+x2)/2-(y2-y1)/d*bow, (y1+y2)/2+(x2-x1)/d*bow, x2, y2];
+}
+function draw(){
+  cam.setAttribute('transform', `translate(${svg.clientWidth/2-c.x*c.s} ${svg.clientHeight/2-c.y*c.s}) scale(${c.s})`);
+  for (const n of nodes) n.el.setAttribute('transform', `translate(${n.p.x} ${n.p.y})`);
+  for (const e of edges) { const [x1,y1,cx,cy,x2,y2] = curve(e), p = `M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}`;
+    e.el.s.setAttribute('d',p); e.el.h.setAttribute('d',p); }
+}
+function frame(){
+  raf = 0; let moving = alpha>.004; if (moving) tick();
+  if (auto) { const g = goal(), k = calm.matches ? 1 : .14; if (Math.abs(g.x-c.x)+Math.abs(g.y-c.y)>.3 || Math.abs(g.s-c.s)>.001) moving = true;
+    c = {x:c.x+(g.x-c.x)*k, y:c.y+(g.y-c.y)*k, s:c.s+(g.s-c.s)*k}; }
+  draw(); if (moving) raf = requestAnimationFrame(frame); else save();
+}
+const wake = () => { raf ||= requestAnimationFrame(frame); };
+const settle = () => { alpha = 1; while (alpha>.004) tick(); if (auto) c = goal(); draw(); };
+
+// ---------- Page parts
+function refresh(){
+  if (view?.l && !links.some(l => l.id===view.l)) view = null;
+  build(); if (view?.n && !nodes.some(n => n.k===view.n)) view = null;
+  make(); dock(); panel(); label();
+  $('undo').disabled = !undo.length; bar();
+  $('known').replaceChildren(...[...new Set([...[...ideas().values()].map(i => i.t), ...BANK])].map(t => el('option',{value:t})));
+  if (calm.matches) settle(); else { alpha = Math.max(alpha,.7); draw(); wake(); }
+  save();
+}
+function dock(){ for (const s of ['a','b']) $(s).replaceChildren(el('button',{type:'button',className:pair[s].length>34?'box long':'box',title:'Click to edit',ariaLabel:'Edit '+pair[s],onclick:() => own(s,true)}, el('span',{textContent:pair[s]}))); }
+const TIP = $('tip').textContent;
+function bar(){ // with suggestions off, the bottom bar and the pending pair are hidden
+  $('dock').hidden = !suggest; (suggest ? $('dock') : document.querySelector('main')).append($('msg'));
+  $('sug').textContent = suggest ? 'Suggestions on' : 'Suggestions off'; $('sug').setAttribute('aria-pressed', suggest);
+  $('tip').textContent = suggest ? TIP : 'Your web is empty. Turn suggestions on to add ideas.'; $('tip').hidden = ideas().size>0;
+}
+const label = () => { $('join').textContent = how.value.trim() ? 'Connect' : 'Connect directly';
+  for (const b of document.querySelectorAll('[data-add]')) { const t = pair[b.dataset.add], known = ideas().has(key(t)); // ideas already in the web offer their details instead
+    b.textContent = known ? 'Details' : 'Add'; b.title = known ? 'See its connections, rename or remove it' : 'Add to the web without connecting it'; b.ariaLabel = known ? `Details of ${t}` : `Add ${t} without connecting it`; } };
+function start(name){ // begin a connection from this idea with a suggested partner, keeping anything half-typed
+  const draft = how.value; suggest = auto = true; view = null; setPair(name, fresh(name, pair.b));
+  if (draft) { how.value = draft; refresh(); }
+}
+function own(s, edit){ // edit changes the idea's words; otherwise another idea is chosen
+  const old = pair[s], i = el('input',{id:'own-'+s,maxLength:edit?240:120,value:edit?old:'',placeholder:'Type an idea',ariaLabel:edit?'Edit idea':'Your idea'});
+  if (!edit) i.setAttribute('list','known');
+  let done = false;
+  const end = (ok, focus) => { if (done) return; done = true; const t = i.value.trim().replace(/\s+/g,' '), o = pair[s==='a'?'b':'a'], known = ideas();
+    if (!ok || !t || t===old) return dock();
+    if (key(t)===key(o)) { dock(); return say('Pick two different ideas.'); }
+    if (edit && known.has(key(old)) && (key(t)===key(old) || !known.has(key(t)))) rename(key(old), t, true); // already in the web: change it everywhere
+    else { if (edit && !known.has(key(t))) pos[key(t)] ||= pos[key(old)]; pair[s] = known.get(key(t))?.t || t; say(''); refresh(); }
+    if (focus) how.focus(); };
+  i.onkeydown = e => { if (e.key==='Enter') { e.preventDefault(); end(true,true); } if (e.key==='Escape') { e.stopPropagation(); end(false); } };
+  i.onblur = () => end(true);
+  $(s).replaceChildren(i); i.focus(); if (edit) i.select();
+}
+const btn = (textContent, onclick, className='') => el('button',{type:'button',textContent,onclick,className});
+const show = v => { view = v; panel(); mark(); if (auto) wake(); };
+function panel(){
+  side.hidden = !view; if (!view) return side.replaceChildren();
+  const head = t => el('header',{}, el('h2',{textContent:t}), btn('Close',() => show(null)));
+  const item = (l, from) => { const b = btn('',() => show({l:l.id})), t = mid(l), through = from && key(t)===from;
+    b.append(el('b',{textContent:!from || through ? `${l.a} and ${l.b}` : key(l.a)===from ? l.b : l.a}),
+      through ? el('span',{className:'quiet',textContent:'Connected by this idea'}) : t ? el('q',{textContent:t}) : el('span',{className:'quiet',textContent:'Connected directly'})); return el('li',{},b); };
+  if (view.l) {
+    const l = links.find(l => l.id===view.l), t = el('textarea',{id:'edit',rows:3,maxLength:240,value:l.t,placeholder:'None, connected directly',ariaLabel:'Connecting idea'});
+    return side.replaceChildren(head(`${l.a} and ${l.b}`), el('p',{className:'quiet',style:'margin:0 0 6px',textContent:'Connecting idea. Leave blank for a direct connection.'}), t, el('div',{className:'row'},
+      btn('Save',() => { const v = t.value.trim().replace(/\s+/g,' '), no = refuse(l.a,l.b,v,l); if (v===l.t) return; if (no) return say(no); change(() => { l.t = v; }); say('Connection updated.'); },'go'),
+      btn('Remove',() => { change(() => { links = links.filter(x => x!==l); keep(l.a,l.b); }); say('Connection removed. Both ideas stay in the web.'); })),
+      el('div',{className:'row'}, ...parts(l).map(n => btn('See '+(n.length>28 ? n.slice(0,27)+'…' : n),() => show({n:key(n)})))));
+  }
+  if (view.n) {
+    const k = view.n, name = k===DRAFT ? how.value.trim() : ideas().get(k)?.t || (key(pair.a)===k ? pair.a : pair.b), mine = links.filter(l => has(l,k));
+    const go = btn('Connect this idea',() => { start(name); how.focus(); },'go'), h = head(name), row = el('div',{className:'row',style:'margin:0'}, go);
+    if (ideas().has(k)) row.append(btn('Remove',() => removeIdea(k,name)), btn('Rename',() => { const i = el('input',{id:'name',maxLength:240,value:name,ariaLabel:'Idea name'});
+      const ok = () => rename(k, i.value.trim().replace(/\s+/g,' ')); i.onkeydown = e => { if (e.key==='Enter') ok(); };
+      h.after(i); row.replaceChildren(btn('Save name',ok,'go'), btn('Cancel',panel)); i.focus(); i.select(); }));
+    return side.replaceChildren(h, ...(k===DRAFT ? [] : [row]), el('ul',{},...mine.map(l => item(l,k))), ...(mine.length ? [] : [el('p',{className:'quiet',textContent:'Not connected to anything.'})]));
+  }
+  const find = el('input',{id:'find',type:'search',placeholder:'Search ideas and connections',ariaLabel:'Search',value:view.q||''}), ul = el('ul');
+  const fill = () => { const q = key(view.q = find.value), hit = links.filter(l => key(`${l.a} ${l.b} ${l.t}`).includes(q)).reverse(), alone = [...ideas().values()].filter(i => !i.d && key(i.t).includes(q));
+    ul.replaceChildren(...hit.map(l => item(l)), ...alone.map(({t}) => { const b = btn('',() => show({n:key(t)})); b.append(el('b',{textContent:t}), el('span',{className:'quiet',textContent:'Not connected'})); return el('li',{},b); })); if (!hit.length && !alone.length) ul.append(el('li',{},el('p',{className:'quiet',textContent:ideas().size?'Nothing matches.':'Your ideas and connections will be listed here.'}))); };
+  find.oninput = fill; fill();
+  const num = (n,w) => `${n} ${w}${n===1?'':'s'}`;
+  side.replaceChildren(head('Connections'), el('p',{className:'quiet',style:'margin:0 0 10px',textContent:`${num(ideas().size,'idea')}, ${num(links.length,'connection')}`}), find, ul,
+    el('div',{className:'row'}, btn('Back up',backup), btn('Restore',() => $('file').click()),
+      ...(ideas().size ? [btn('Start over',() => { change(() => { links = []; solo = []; }); newPair(); say('Web cleared. Undo brings it back.'); })] : [])));
+}
+function refuse(a, b, t, self){ // why a link can't be made, or ''
+  const k = key(t); if (k && (k===key(a) || k===key(b))) return 'The connecting idea has to differ from the two it joins.';
+  const same = l => l!==self && key(mid(l))===k && [key(l.a),key(l.b)].sort().join('\n')===[key(a),key(b)].sort().join('\n');
+  return links.some(same) ? `${a} and ${b} are already connected ${k ? 'by that idea' : 'directly'}.` : '';
+}
+function rename(k, v, inPlace){
+  if (!v) return; const swap = t => key(t)===k ? v : t, next = links.map(l => ({...l, a:swap(l.a), b:swap(l.b), t:swap(l.t)}));
+  if (key(v)!==k && links.some(l => has(l,k) && has(l,key(v)))) return say('That idea is already joined to this one, so they can\u2019t share a name.');
+  const p = {a:swap(pair.a), b:swap(pair.b)}; if (key(p.a)===key(p.b)) if (!suggest) p.b = fresh(p.a); else return say('That name is in the current pair. Ask for a new pair first.');
+  pos[key(v)] ||= pos[k]; const back = pair; if (!inPlace) view = {n:key(v)}; else if (view?.n===k) view.n = key(v);
+  pair = p; change(() => { links = next; solo = cleanSolo(solo.map(swap)); }, back); say('Idea renamed everywhere in the web.');
+}
+function removeIdea(k, name){ // links through it become direct, links to it go, and their other ends stay
+  change(() => { const was = links; links = []; solo = solo.filter(t => key(t)!==k);
+    for (const l of was) if (key(l.a)===k || key(l.b)===k) keep(key(l.a)===k ? l.b : l.a);
+      else { const n = key(mid(l))===k ? {...l, t:''} : l; if (n===l || !refuse(n.a,n.b,'',l)) links.push(n); } });
+  say(`Removed ${name}. Undo brings it back.`);
+}
+function savePicture(){ // the whole web, whatever part is on screen, without the pending pair
+  const ns = nodes.filter(n => !n.ghost); if (!ns.length) return say('Your web is empty, so there is nothing to save yet.');
+  const pad = 48, x0 = Math.min(...ns.map(n => n.p.x-n.w/2))-pad, y0 = Math.min(...ns.map(n => n.p.y-n.h/2))-pad;
+  const W = Math.max(...ns.map(n => n.p.x+n.w/2))+pad-x0, H = Math.max(...ns.map(n => n.p.y+n.h/2))+pad-y0, k = Math.min(2, 8000/Math.max(W,H));
+  const cv = el('canvas',{width:Math.ceil(W*k),height:Math.ceil(H*k)}), g = cv.getContext('2d');
+  const probe = el('i',{style:'color:var(--thread)'}); document.body.append(probe); const blue = getComputedStyle(probe).color; probe.remove();
+  const {backgroundColor:paper, color:ink} = getComputedStyle(document.body);
+  g.fillStyle = paper; g.fillRect(0,0,cv.width,cv.height); g.setTransform(k,0,0,k,-x0*k,-y0*k);
+  g.strokeStyle = blue; g.lineWidth = 2.2; g.lineCap = 'round';
+  for (const e of edges) if (e.ls.some(l => l.id!=='ghost')) { const [x1,y1,...q] = curve(e); g.beginPath(); g.moveTo(x1,y1); g.quadraticCurveTo(...q); g.stroke(); }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const n of ns) { g.fillStyle = ink; g.beginPath(); g.roundRect(n.p.x-n.w/2, n.p.y-n.h/2, n.w, n.h, Math.min(n.h*.3,16)); g.fill();
+    g.fillStyle = paper; g.font = `700 ${n.f}px "Familjen Grotesk", system-ui, sans-serif`; n.lines.forEach((l,i) => g.fillText(l, n.p.x, n.p.y+(i-(n.lines.length-1)/2)*n.f*1.2)); }
+  cv.toBlob(b => { if (!b) return say('The picture could not be made.'); download(b,'idea-web.png'); say('Saving idea-web.png to your downloads.'); }, 'image/png');
+}
+function download(blob, name){ const url = URL.createObjectURL(blob); el('a',{href:url,download:name}).click(); setTimeout(() => URL.revokeObjectURL(url),1000); }
+function backup(){
+  download(new Blob([JSON.stringify({links:links.map(({a,b,t}) => ({a,b,t})), solo},null,2)],{type:'application/json'}), 'idea-web.json');
+}
+
+// ---------- Events
+$('dock').onsubmit = e => { e.preventDefault(); const t = how.value.trim().replace(/\s+/g,' '), {a,b} = pair, no = refuse(a,b,t);
+  if (no) { say(no); return how.focus(); }
+  auto = true; view = null; suggest = false; // each new connection puts the bottom bar away
+  if (t && pos[DRAFT]) pos[key(t)] ||= pos[DRAFT];
+  change(() => { links.push({id:newId(),a,b,t}); how.value = ''; }); newPair(); say(t ? `Connected ${a} and ${b} through ${t}.` : `Connected ${a} and ${b} directly.`); $('sug').focus(); };
+how.oninput = () => { say(''); label(); build(); make(); alpha = Math.max(alpha,.3); draw(); if (calm.matches) settle(); else wake(); save(); };
+$('next').onclick = () => { newPair(); how.focus(); };
+$('dock').addEventListener('click', e => { const {swap:s, own:o, add} = e.target.dataset; if (o) own(o);
+  if (add && ideas().has(key(pair[add]))) return show({n:key(pair[add])});
+  if (add) { const t = pair[add], other = pair[add==='a'?'b':'a']; auto = true; change(() => keep(t)); pair[add] = fresh(other, t); refresh(); say(`Added ${t} without a connection.`); }
+  if (s) { const other = pair[s==='a'?'b':'a'], t = s==='a' ? fromWeb(other,pair.a) || fresh(other,pair.a) : fresh(other,pair.b); setPair(s==='a'?t:other, s==='a'?other:t); } });
+const undoNow = () => { if (!undo.length) return; const u = JSON.parse(undo.pop()); links = u.links; solo = u.solo; if (u.back) pair = u.back; refresh(); say('Undone.'); };
+$('undo').onclick = undoNow;
+$('png').onclick = savePicture;
+$('sug').onclick = () => { suggest = !suggest; auto = true; say(''); refresh(); if (suggest) how.focus(); };
+$('list').onclick = () => show(view?.all ? null : {all:1});
+$('in').onclick = () => zoom(1.3); $('out').onclick = () => zoom(1/1.3); $('fit').onclick = () => { auto = 'all'; wake(); };
+$('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const j = JSON.parse(await f.text()), got = cleanLinks(j.links), lone = cleanSolo(j.solo); if (!got.length && !lone.length) throw 0; change(() => { links = got; solo = lone; }); newPair(); const n = ideas().size; say(`Restored ${n} idea${n===1?'':'s'}. Undo brings back the previous web.`); }
+  catch { say('That file is not an idea web backup.'); } };
+addEventListener('keydown', e => { if (e.key==='Escape' && view) show(null);
+  if ((e.ctrlKey||e.metaKey) && !e.shiftKey && e.key.toLowerCase()==='z' && !(e.target.matches?.('input,textarea') && e.target.value)) { e.preventDefault(); undoNow(); } });
+
+const touch = new Map(); let grab = null;
+const at = e => { const r = svg.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; };
+svg.onpointerdown = e => { if (e.button) return; svg.setPointerCapture(e.pointerId); touch.set(e.pointerId, at(e));
+  const n = e.target.closest('[data-n]')?.dataset.n, l = e.target.closest('[data-l]')?.dataset.l, v = e.target.closest('[data-v]')?.dataset.v;
+  grab = touch.size===1 ? {n, l, v, from:at(e), moved:false, node:nodes.find(x => x.k===n)} : {moved:true}; if (touch.size>1) held = null; };
+svg.onpointermove = e => { const p = at(e), old = touch.get(e.pointerId);
+  if (!old) { const g = e.target.closest('[data-n],[data-l],[data-v]'), gn = g?.dataset.n||g?.dataset.v, k = g ? (gn||g.dataset.l) : null;
+    if (k !== (hover ? hover.n||hover.l : null)) { hover = e.pointerType==='mouse' && g ? {n:gn,l:g.dataset.l} : null; mark(); } return; }
+  if (touch.size===2) { const o = [...touch].find(([id]) => id!==e.pointerId)[1], was = Math.hypot(old.x-o.x,old.y-o.y)||1; touch.set(e.pointerId,p);
+    return zoom(Math.hypot(p.x-o.x,p.y-o.y)/was, (p.x+o.x)/2, (p.y+o.y)/2); }
+  touch.set(e.pointerId,p); if (!grab) return;
+  if (!grab.moved && Math.hypot(p.x-grab.from.x,p.y-grab.from.y)<5) return;
+  grab.moved = true; svg.classList.add('drag'); auto = false;
+  const dx = (p.x-old.x)/c.s, dy = (p.y-old.y)/c.s;
+  if (grab.node) { held = pos[grab.n]; if (!held) return; held.x += dx; held.y += dy; alpha = Math.max(alpha,.25); wake(); }
+  else { c.x -= dx; c.y -= dy; draw(); } };
+svg.onpointerup = svg.onpointercancel = e => { touch.delete(e.pointerId); svg.classList.remove('drag'); held = null;
+  if (grab && !grab.moved && e.type==='pointerup') {
+    const name = grab.n && ideas().get(grab.n)?.t;
+    if (name) { start(name); hover = null; mark(); } else if (!grab.n) show(grab.v ? {n:grab.v} : grab.l ? {l:grab.l} : null);
+    if (grab.n && e.pointerType==='mouse') how.focus(); }
+  if (!touch.size) grab = null; };
+svg.onpointerleave = () => { if (hover) { hover = null; mark(); } };
+svg.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); zoom(Math.exp(-e.deltaY*(e.deltaMode?.03:.0015)), p.x, p.y); }, {passive:false});
+addEventListener('storage', e => { if (e.key===STORE) { load(); view = null; undo = []; if (!pair) return newPair(); build(); make(); dock(); panel(); label(); $('undo').disabled = true; bar(); draw(); } });
+
+// ---------- Start
+load(); how.placeholder = pick(HINTS);
+if (pair && key(pair.a)!==key(pair.b)) refresh(); else newPair();
+settle();
+const sized = new ResizeObserver(() => { if (auto) c = goal(); draw(); }); sized.observe(svg);
+document.fonts.load('700 20px "Familjen Grotesk"').then(() => { build(); make(); settle(); }).catch(() => {});
+}
+</script>
+</body>
+</html>
