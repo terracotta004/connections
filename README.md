@@ -22,9 +22,11 @@ Click any idea in the web to start a new connection from it.
 - **Unconnected ideas.** Add an idea to the web without linking it to anything.
 - **Suggestions on or off.** Hide the bottom bar to see only your web.
 - **Explore.** Drag ideas, zoom, and point at an idea to highlight what it connects to.
+- **3D view.** Press **3D off** to turn it on, then drag the background to rotate the web. Closer ideas look larger and bolder. The flat layout is kept for when you switch back.
+- **Fly through it.** In 3D, scroll, pinch or press W, A, S and D to move, and Q and E to go down and up. Inside the web, drag or use the arrow keys to look around. Press R to switch between turning the web and turning the camera, wherever you are. Hold Shift and drag, or use two fingers, to slide sideways. Double-click an idea to visit it, and press **Fit** to come back out.
 - **Edit.** Rename or remove ideas, change or remove connections, and undo.
 - **Search.** Find any idea or connection from the Connections panel.
-- **Save image.** Export the whole web as a PNG.
+- **Save image.** Export the whole web as a PNG, or in 3D, what you see: the whole web from outside, or just the view in front of you from inside.
 - **Back up and restore.** Save the web as a JSON file and load it on another device.
 - **Light and dark mode,** following your system setting.
 
